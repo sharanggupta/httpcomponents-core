@@ -141,6 +141,16 @@ class TestBasicLineParser {
         statusLine = this.parser.parseStatusLine(buf);
         Assertions.assertThat(statusLine.getReasonPhrase()).isEqualTo("Not Found");
 
+        //a version without a minor is not strictly valid, but is lenient
+        buf.clear();
+        buf.append("HTTP/2 200 OK");
+        statusLine = this.parser.parseStatusLine(buf);
+        Assertions.assertThat(statusLine.getProtocolVersion()).isEqualTo(HttpVersion.HTTP_2_0);
+        buf.clear();
+        buf.append("HTTP/1 200 OK");
+        statusLine = this.parser.parseStatusLine(buf);
+        Assertions.assertThat(statusLine.getProtocolVersion()).isEqualTo(HttpVersion.HTTP_1_0);
+
         //this is valid according to the Status-Line BNF
         buf.clear();
         buf.append("HTTP/1.1 200 ");

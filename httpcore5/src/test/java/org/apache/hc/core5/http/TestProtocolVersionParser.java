@@ -79,6 +79,17 @@ class TestProtocolVersionParser {
     }
 
     @Test
+    void testParseVersionWithFactory() throws Exception {
+        final ProtocolVersionParser.Factory factory = (major, minor) -> new ProtocolVersion("PROTO", major, minor);
+        Assertions.assertThat(impl.parse("PROTO", factory, "2", new ParserCursor(0, 1), null))
+                .isEqualTo(new ProtocolVersion("PROTO", 2, 0));
+        Assertions.assertThat(impl.parse("PROTO", factory, "2  ", new ParserCursor(0, 3), null))
+                .isEqualTo(new ProtocolVersion("PROTO", 2, 0));
+        Assertions.assertThat(impl.parse("PROTO", factory, "2.1  ", new ParserCursor(0, 5), null))
+                .isEqualTo(new ProtocolVersion("PROTO", 2, 1));
+    }
+
+    @Test
     void testParseVersionWithCursor() throws Exception {
         final Tokenizer.Cursor cursor = new Tokenizer.Cursor(2, 13);
         Assertions.assertThat(parseStr("PROTO", "  1.20,0000,00000", cursor, Tokenizer.delimiters(','))).isEqualTo(new ProtocolVersion("PROTO", 1, 20));
