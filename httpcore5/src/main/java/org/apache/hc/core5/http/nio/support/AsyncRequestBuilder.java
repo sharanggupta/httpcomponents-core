@@ -380,12 +380,11 @@ public class AsyncRequestBuilder extends AbstractRequestBuilder<AsyncRequestProd
         if (parameters != null && !parameters.isEmpty()) {
             final Charset charset = getCharset();
             if (entityProducerCopy == null && (Method.POST.isSame(method) || Method.PUT.isSame(method) || Method.QUERY.isSame(method))) {
-                final String content = WWWFormCodec.format(
-                        parameters,
-                        charset != null ? charset : ContentType.APPLICATION_FORM_URLENCODED.getCharset());
-                entityProducerCopy = new StringAsyncEntityProducer(
-                        content,
-                        ContentType.APPLICATION_FORM_URLENCODED);
+                final ContentType contentType = charset != null ?
+                        ContentType.APPLICATION_FORM_URLENCODED.withCharset(charset) :
+                        ContentType.APPLICATION_FORM_URLENCODED;
+                final String content = WWWFormCodec.format(parameters, contentType.getCharset());
+                entityProducerCopy = new StringAsyncEntityProducer(content, contentType);
             } else {
                 try {
                     final URI uri = new URIBuilder(path)
