@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.EndpointDetails;
@@ -171,6 +172,67 @@ class TestForwardedRequest {
 
         // Check the value of the Forwarded header
         final String expectedValue = forwaredHeaderValue + ", " + "host=\"" + host + "\";port=" + port + ";proto=" + version.getProtocol();
+
+        Assertions.assertThat(request.getFirstHeader(FORWARDED_HEADER_NAME).getValue()).isEqualTo(expectedValue);
+    }
+
+    @Test
+    void testWithForwardedHeaderAndEndpointDetails() throws Exception {
+        final HttpRequestInterceptor processor = new ForwardedRequest();
+
+        final InetSocketAddress remoteAddress = new InetSocketAddress("192.168.1.100", 12345);
+        final InetSocketAddress localAddress = new InetSocketAddress("127.0.0.1", 2263);
+
+        final EndpointDetails endpointDetails = mock(EndpointDetails.class);
+        when(endpointDetails.getRemoteAddress()).thenReturn(remoteAddress);
+        when(endpointDetails.getLocalAddress()).thenReturn(localAddress);
+
+        final String host = "newhost";
+        final int port = 8888;
+
+        request.setAuthority(new URIAuthority(host, port));
+
+        final ProtocolVersion version = HttpVersion.HTTP_1_1;
+        final HttpCoreContext context = HttpCoreContext.create();
+        context.setEndpointDetails(endpointDetails);
+        final String forwardedHeaderValue = "for=192.0.2.43";
+
+        request.setHeader(new BasicHeader(FORWARDED_HEADER_NAME, forwardedHeaderValue));
+
+        processor.process(request, new BasicEntityDetails(1, ContentType.APPLICATION_JSON), context);
+
+        // The parameters of the added element are separated by semicolons
+        final String expectedValue = forwardedHeaderValue + ", " +
+                "by=\"192.168.1.100:12345\";for=\"127.0.0.1:2263\";" +
+                "host=\"" + host + "\";port=" + port + ";proto=" + version.getProtocol();
+
+        Assertions.assertThat(request.getFirstHeader(FORWARDED_HEADER_NAME).getValue()).isEqualTo(expectedValue);
+    }
+
+    @Test
+    void testWithLocalAddressOnly() throws Exception {
+        final HttpRequestInterceptor processor = new ForwardedRequest();
+
+        final InetSocketAddress localAddress = new InetSocketAddress("127.0.0.1", 2263);
+
+        final EndpointDetails endpointDetails = mock(EndpointDetails.class);
+        when(endpointDetails.getRemoteAddress()).thenReturn(mock(SocketAddress.class));
+        when(endpointDetails.getLocalAddress()).thenReturn(localAddress);
+
+        final String host = "somehost";
+        final int port = 8888;
+
+        request.setAuthority(new URIAuthority(host, port));
+
+        final ProtocolVersion version = HttpVersion.HTTP_1_1;
+        final HttpCoreContext context = HttpCoreContext.create();
+        context.setEndpointDetails(endpointDetails);
+
+        processor.process(request, new BasicEntityDetails(1, ContentType.APPLICATION_JSON), context);
+
+        // The element does not start with a semicolon
+        final String expectedValue = "for=\"127.0.0.1:2263\";" +
+                "host=\"" + host + "\";port=" + port + ";proto=" + version.getProtocol();
 
         Assertions.assertThat(request.getFirstHeader(FORWARDED_HEADER_NAME).getValue()).isEqualTo(expectedValue);
     }

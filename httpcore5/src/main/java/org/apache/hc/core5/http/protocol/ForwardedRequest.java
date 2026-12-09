@@ -135,6 +135,7 @@ public class ForwardedRequest implements HttpRequestInterceptor {
             valueBuilder.append(forwardedHeader.getValue());
             valueBuilder.append(", ");
         }
+        final int elementStart = valueBuilder.length();
 
         // Add the current hop details
         final EndpointDetails endpointDetails = context.getEndpointDetails();
@@ -152,13 +153,15 @@ public class ForwardedRequest implements HttpRequestInterceptor {
             if (localAddress instanceof InetSocketAddress) {
                 final InetSocketAddress inetAddress = (InetSocketAddress) localAddress;
                 final String forValue = inetAddress.getHostString() + ":" + inetAddress.getPort();
-                valueBuilder.append(";");
+                if (valueBuilder.length() > elementStart) {
+                    valueBuilder.append(";");
+                }
                 BasicHeaderValueFormatter.INSTANCE.formatNameValuePair(valueBuilder, new BasicNameValuePair("for", forValue), false);
             }
 
         }
         // Add the "host" parameter
-        if (valueBuilder.length() > 0 && !forwardedHeaderExists) {
+        if (valueBuilder.length() > elementStart) {
             valueBuilder.append(";");
         }
         BasicHeaderValueFormatter.INSTANCE.formatNameValuePair(valueBuilder, new BasicNameValuePair("host", authority.getHostName()), true);
